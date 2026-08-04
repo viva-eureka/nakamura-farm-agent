@@ -174,15 +174,15 @@ def render_chart(routed: dict) -> None:
     intent = routed["intent"]
     p = routed["payload"]
     if intent == "forecast":
-        st.plotly_chart(chart_forecast(p), use_container_width=True)
+        st.plotly_chart(chart_forecast(p), width="stretch")
     elif intent == "profit_bridge":
-        st.plotly_chart(chart_bridge(p), use_container_width=True)
+        st.plotly_chart(chart_bridge(p), width="stretch")
     elif intent == "sensitivity":
-        st.plotly_chart(chart_sensitivity(p["s"]), use_container_width=True)
+        st.plotly_chart(chart_sensitivity(p["s"]), width="stretch")
     elif intent == "customer":
-        st.plotly_chart(chart_customer(p["customer"]), use_container_width=True)
+        st.plotly_chart(chart_customer(p["customer"]), width="stretch")
     elif intent == "yield":
-        st.plotly_chart(chart_yield(), use_container_width=True)
+        st.plotly_chart(chart_yield(), width="stretch")
 
 
 # ---------------------------------------------------------------------------
@@ -211,7 +211,7 @@ with st.sidebar:
                 売上構成比=(rank["売上構成比"] * 100).round(1),
                 粗利率=(rank["粗利率"] * 100).round(1),
             )[["得意先", "売上構成比", "粗利率"]],
-            hide_index=True, use_container_width=True,
+            hide_index=True, width="stretch",
         )
 
 # ---------------------------------------------------------------------------
@@ -240,21 +240,21 @@ if "pending" not in st.session_state:
 st.markdown("**まずはワンクリックで（主役2問＋サブ問）**")
 c1, c2 = st.columns(2)
 with c1:
-    if st.button("🅰 今月の着地見込みは？", use_container_width=True):
+    if st.button("🅰 今月の着地見込みは？", width="stretch"):
         st.session_state.pending = "今月の着地見込みは？"
 with c2:
-    if st.button("🅱 先月、利益が動いた主因は？", use_container_width=True):
+    if st.button("🅱 先月、利益が動いた主因は？", width="stretch"):
         st.session_state.pending = "先月、利益が動いた主因は？"
 
 c3, c4, c5 = st.columns(3)
 with c3:
-    if st.button("相場が +10% なら利益は？", use_container_width=True):
+    if st.button("相場が +10% なら利益は？", width="stretch"):
         st.session_state.pending = "相場が+10%なら利益は？"
 with c4:
-    if st.button("信州ミートワークスの粗利推移は？", use_container_width=True):
+    if st.button("信州ミートワークスの粗利推移は？", width="stretch"):
         st.session_state.pending = "信州ミートワークスの粗利推移は？"
 with c5:
-    if st.button("歩留が落ちてる部位・ロットは？", use_container_width=True):
+    if st.button("歩留が落ちてる部位・ロットは？", width="stretch"):
         st.session_state.pending = "歩留が落ちてるロットは？"
 
 st.divider()
