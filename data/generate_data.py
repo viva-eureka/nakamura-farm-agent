@@ -217,6 +217,10 @@ def build_sales(market: pd.DataFrame, purchases: pd.DataFrame) -> pd.DataFrame:
     monthly_supply = (
         purchases.groupby("年月")["枝肉重量kg"].sum() * 0.75
     ).to_dict()
+    # 月内の実仕入日数（当月は基準日までに truncated）。
+    # 日次の販売レートはこの実日数で割る＝月途中でも1日あたり水準が安定し、
+    # 着地見込み（当月実績 ÷ 進捗率）が正しく外挿される。
+    purch_days = purchases.groupby("年月")["日付"].nunique().to_dict()
 
     cust_names = [c[0] for c in CUSTOMERS]
     cust_weight = np.array([c[2] for c in CUSTOMERS])
@@ -234,10 +238,11 @@ def build_sales(market: pd.DataFrame, purchases: pd.DataFrame) -> pd.DataFrame:
         ym = ms.strftime("%Y-%m")
         market_price = price_map[ym]
         supply_kg = monthly_supply.get(ym, 0.0)
-        # 当月（デモ基準）は月途中なので供給・販売も途中（按分は日次で自然に発生）
         n_days = (next_month(ms) - ms).days
-        # 販売数量は供給の 92〜98%（在庫調整）
-        sell_kg_total = supply_kg * rng.uniform(0.92, 0.98)
+        # 1営業日あたり販売kg＝月の供給 ÷ 実仕入日数 ×在庫調整(92〜98%)。
+        # 実仕入日数で割ることで、月途中の当月でも日次水準が通常月と揃う。
+        n_purch_days = max(int(purch_days.get(ym, 1)), 1)
+        daily_base = supply_kg / n_purch_days * rng.uniform(0.92, 0.98)
 
         for d in range(n_days):
             day = ms + timedelta(days=d)
@@ -247,7 +252,7 @@ def build_sales(market: pd.DataFrame, purchases: pd.DataFrame) -> pd.DataFrame:
             if day.weekday() >= 5:
                 if rng.random() > 0.2:
                     continue
-            day_kg = sell_kg_total / 22 * rng.normal(1.0, 0.12)
+            day_kg = daily_base * rng.normal(1.0, 0.12)
             if day_kg <= 0:
                 continue
             # 得意先へ配分

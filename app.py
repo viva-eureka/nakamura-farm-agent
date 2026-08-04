@@ -20,6 +20,36 @@ load_dotenv()
 
 st.set_page_config(page_title="中村牧場 社長の右腕AI（デモ）", page_icon="🐷", layout="wide")
 
+# --- 見た目（経営ダッシュボードとしての質感を出す最小限のCSS）---
+st.markdown(
+    """
+    <style>
+      .block-container { padding-top: 2.0rem; max-width: 1150px; }
+      /* KPIタイルをカード化 */
+      [data-testid="stMetric"] {
+        background: #FFFFFF;
+        border: 1px solid #ECE4D8;
+        border-radius: 14px;
+        padding: 16px 18px;
+        box-shadow: 0 1px 3px rgba(31,41,55,0.05);
+      }
+      [data-testid="stMetricLabel"] p { font-size: 0.82rem; opacity: .8; }
+      /* ヘッダーバンド */
+      .nf-hero {
+        background: linear-gradient(120deg,#7C2D12 0%,#B45309 100%);
+        color: #fff; border-radius: 16px; padding: 18px 24px; margin-bottom: 6px;
+      }
+      .nf-hero h1 { color:#fff; font-size: 1.7rem; margin: 0; }
+      .nf-hero p  { color:#FCE9D6; margin: 6px 0 0; font-size: .92rem; }
+      /* ボタンを少し上質に */
+      .stButton > button {
+        border-radius: 10px; border: 1px solid #E3D8C7; font-weight: 600;
+      }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 
 @st.cache_resource
 def _ensure_data() -> bool:
@@ -185,6 +215,30 @@ def render_chart(routed: dict) -> None:
         st.plotly_chart(chart_yield(), width="stretch")
 
 
+def render_kpi_dashboard() -> None:
+    """画面上部の常時KPI（当月着地見込み・前年比・粗利率・歩留）。"""
+    fc = A.current_month_forecast()
+    sales_c = fc["見込_売上"]["中央"]
+    profit_c = fc["見込_粗利"]["中央"]
+    yoy_s = fc["前年比_売上"]
+    yoy_p = fc["前年比_粗利"]
+    margin = (profit_c / sales_c) if sales_c else 0.0
+    my = A.monthly_yield().sort_values("年月")
+    y_now = float(my.iloc[-1]["歩留"]) * 100
+    y_prev = float(my.iloc[-2]["歩留"]) * 100 if len(my) >= 2 else y_now
+
+    st.markdown(f"#### 📊 {fc['年月ラベル']} 着地見込みダッシュボード（中央シナリオ）")
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("売上 着地見込み", A.yen(sales_c), f"{yoy_s*100:+.1f}% 前年比")
+    k2.metric("粗利 着地見込み", A.yen(profit_c), f"{yoy_p*100:+.1f}% 前年比")
+    k3.metric("粗利率（見込）", f"{margin*100:.1f}%")
+    k4.metric("直近の歩留", f"{y_now:.1f}%", f"{y_now-y_prev:+.1f}pt 前月比")
+    st.caption(
+        f"前提：想定入荷 約{fc['想定頭数']:,}頭 / 想定枝肉相場 約{fc['想定相場_円per_kg']:.0f}円/kg"
+        "　・　相場に関わる数値は試算です（断定ではありません）"
+    )
+
+
 # ---------------------------------------------------------------------------
 # サイドバー
 # ---------------------------------------------------------------------------
@@ -217,10 +271,14 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 # 本体
 # ---------------------------------------------------------------------------
-st.title("🐷 中村牧場 社長の右腕AI（デモ）")
-st.caption(
-    "経営の問いに日本語で即答するエージェント。"
-    "『入荷頭数 × 枝肉相場』のビジネスを、擬似データで試算します。"
+st.markdown(
+    """
+    <div class="nf-hero">
+      <h1>🐷 中村牧場 社長の右腕AI</h1>
+      <p>経営の問いに日本語で即答するエージェント。『入荷頭数 × 枝肉相場』のビジネスを擬似データで試算します。</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
 
 if not A.data_ready():
@@ -228,6 +286,10 @@ if not A.data_ready():
     st.stop()
 
 engine = get_engine()
+
+# 上部の常時KPIダッシュボード
+render_kpi_dashboard()
+st.divider()
 
 # セッション：チャット履歴
 if "history" not in st.session_state:
@@ -237,7 +299,7 @@ if "pending" not in st.session_state:
     st.session_state.pending = None
 
 # 例示ボタン
-st.markdown("**まずはワンクリックで（主役2問＋サブ問）**")
+st.markdown("##### 💬 クイック質問（ワンクリック）")
 c1, c2 = st.columns(2)
 with c1:
     if st.button("🅰 今月の着地見込みは？", width="stretch"):
