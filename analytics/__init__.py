@@ -11,6 +11,8 @@ from .customer import (
 )
 from .forecast import (
     current_month_forecast,
+    fiscal_year_forecast,
+    format_fiscal,
     format_forecast,
     monthly_actuals_series,
 )
@@ -34,6 +36,8 @@ from .yield_analysis import (
 
 __all__ = [
     "current_month_forecast",
+    "fiscal_year_forecast",
+    "format_fiscal",
     "format_forecast",
     "monthly_actuals_series",
     "profit_bridge",

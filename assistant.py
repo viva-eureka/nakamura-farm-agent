@@ -50,8 +50,18 @@ def route(question: str) -> dict:
     """質問文から意図を判定し、計算を実行して結果を返す。"""
     q = question.strip()
 
-    # --- 主役1：着地見込み ---
-    if any(k in q for k in ["着地", "見込み", "見込", "今期", "今月", "着地見込"]):
+    # --- 主役1a：今期（通期）着地見込み ---
+    if any(k in q for k in ["今期", "通期", "年間", "今年度", "今年", "年度"]):
+        f = A.fiscal_year_forecast()
+        return {
+            "intent": "fiscal",
+            "calc_text": A.format_fiscal(f),
+            "payload": f,
+            "disclaimer": True,
+        }
+
+    # --- 主役1b：当月の着地見込み ---
+    if any(k in q for k in ["着地", "見込み", "見込", "今月", "当月", "着地見込"]):
         fc = A.current_month_forecast()
         return {
             "intent": "forecast",

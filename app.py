@@ -136,6 +136,24 @@ def chart_forecast(fc: dict) -> go.Figure:
     return fig
 
 
+def chart_fiscal(f: dict) -> go.Figure:
+    """今期の月次売上（実績＋当月見込＋残り見込）を色分け積み上げ棒で表示。"""
+    ser = f["月次系列"]
+    color_map = {"実績": PALETTE["actual"], "当月見込": PALETTE["forecast"], "残り見込": "#D6BCFA"}
+    fig = go.Figure()
+    for kind in ["実績", "当月見込", "残り見込"]:
+        xs = [r["年月"][5:] + "月" for r in ser if r["区分"] == kind]
+        ys = [r["売上"] for r in ser if r["区分"] == kind]
+        if xs:
+            fig.add_trace(go.Bar(x=xs, y=ys, name=kind, marker_color=color_map[kind]))
+    fig.update_layout(
+        title=f"今期 月次売上（{f['会計期ラベル']}）　実績＋見込み",
+        yaxis_title="売上（円）", xaxis_title="月", height=380, barmode="stack",
+        margin=dict(t=50, b=40), legend=dict(orientation="h", y=-0.25),
+    )
+    return fig
+
+
 def chart_bridge(b: dict) -> go.Figure:
     f = b["要因"]
     fig = go.Figure(
@@ -223,7 +241,9 @@ def render_chart(routed: dict, key: str = "") -> None:
     intent = routed["intent"]
     p = routed["payload"]
     kw = {"width": "stretch", "key": f"chart_{key}_{intent}"}
-    if intent == "forecast":
+    if intent == "fiscal":
+        st.plotly_chart(chart_fiscal(p), **kw)
+    elif intent == "forecast":
         st.plotly_chart(chart_forecast(p), **kw)
     elif intent == "profit_bridge":
         st.plotly_chart(chart_bridge(p), **kw)
@@ -370,13 +390,16 @@ if "pending" not in st.session_state:
 
 # 例示ボタン
 st.markdown("##### 💬 クイック質問（ワンクリック）")
-c1, c2 = st.columns(2)
+c1, c2, c6 = st.columns(3)
 with c1:
     if st.button("🅰 今月の着地見込みは？", width="stretch"):
         st.session_state.pending = "今月の着地見込みは？"
 with c2:
     if st.button("🅱 先月、利益が動いた主因は？", width="stretch"):
         st.session_state.pending = "先月、利益が動いた主因は？"
+with c6:
+    if st.button("📅 今期（通期）の着地見込みは？", width="stretch"):
+        st.session_state.pending = "今期の着地見込みは？"
 
 c3, c4, c5 = st.columns(3)
 with c3:
