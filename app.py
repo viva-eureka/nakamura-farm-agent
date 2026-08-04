@@ -14,9 +14,27 @@ from dotenv import load_dotenv
 
 import analytics as A
 import assistant
-from engine import describe_engine, get_engine
+from engine import get_engine
+from engine.base import EchoProvider
 
 load_dotenv()
+
+# Streamlit Secrets（ダッシュボードで設定）を環境変数へ橋渡し。
+# engine は環境変数経由でキーを読むため、これでSecretsのキーも拾える。
+try:
+    for _k in list(st.secrets.keys()):
+        _v = st.secrets[_k]
+        if isinstance(_v, str):
+            os.environ.setdefault(_k, _v)
+except Exception:
+    pass
+
+# UI表示用：プロバイダ選択肢（ラベル → 内部キー）
+PROVIDER_OPTIONS = {
+    "Claude（Anthropic）": "anthropic",
+    "GPT（OpenAI）": "openai",
+    "Gemini（Google）": "gemini",
+}
 
 st.set_page_config(page_title="中村牧場 社長の右腕AI（デモ）", page_icon="🐷", layout="wide")
 
@@ -215,6 +233,52 @@ def render_chart(routed: dict) -> None:
         st.plotly_chart(chart_yield(), width="stretch")
 
 
+def status_pill(label: str, ok: bool) -> str:
+    """接続状態の色付きバッジ（HTML）。ok=True で緑、False でアンバー。"""
+    color = "#15803D" if ok else "#B45309"
+    bg = "#DCFCE7" if ok else "#FEF3C7"
+    dot = "🟢" if ok else "🟡"
+    return (
+        f'<div style="display:inline-block;background:{bg};color:{color};'
+        f'border:1px solid {color}44;border-radius:999px;padding:5px 14px;'
+        f'font-weight:700;font-size:.9rem;">{dot} {label}</div>'
+    )
+
+
+def render_engine_panel() -> "object":
+    """サイドバーの推論エンジン設定（選択＋状態表示）。選択された engine を返す。"""
+    st.markdown("##### 🧠 推論エンジン（LLM）")
+    labels = list(PROVIDER_OPTIONS.keys())
+    default_prov = os.getenv("LLM_PROVIDER", "anthropic").strip().lower()
+    default_idx = next(
+        (i for i, v in enumerate(PROVIDER_OPTIONS.values()) if v == default_prov), 0
+    )
+    choice = st.selectbox("エンジンを選択", labels, index=default_idx)
+    eng = get_engine(PROVIDER_OPTIONS[choice])
+    connected = not isinstance(eng, EchoProvider)
+    st.markdown(
+        status_pill(f"接続中：{eng.name}" if connected else "Echo（フォールバック）", connected),
+        unsafe_allow_html=True,
+    )
+    if connected:
+        st.caption("APIキー検出済み。回答に日本語の要約・示唆が付きます。")
+    else:
+        st.caption("キー未設定のため簡易応答中。**計算と根拠は表示されます**。")
+        with st.expander("🔑 LLMを有効にする（APIキー設定）"):
+            st.markdown(
+                "Streamlit の **Secrets** にキーを設定 → **Reboot** で有効化します。\n\n"
+                "1. 右上 **⋮ → Settings → Secrets**\n2. 下記を貼って **Save**\n3. **Reboot app**"
+            )
+            st.code(
+                'LLM_PROVIDER = "anthropic"\n'
+                'ANTHROPIC_API_KEY = "sk-ant-..."\n'
+                '# OpenAI なら： OPENAI_API_KEY = "sk-..."\n'
+                '# Gemini なら： GEMINI_API_KEY = "..."',
+                language="toml",
+            )
+    return eng
+
+
 def render_kpi_dashboard() -> None:
     """画面上部の常時KPI（当月着地見込み・前年比・粗利率・歩留）。"""
     fc = A.current_month_forecast()
@@ -244,8 +308,7 @@ def render_kpi_dashboard() -> None:
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.header("⚙️ 設定・情報")
-    st.caption("推論エンジン（環境変数 LLM_PROVIDER で切替）")
-    st.code(describe_engine(), language=None)
+    engine = render_engine_panel()
     st.divider()
     st.markdown(
         "**このデモについて**\n\n"
@@ -285,7 +348,7 @@ if not A.data_ready():
     st.warning("先に擬似データを生成してください：`python data/generate_data.py`")
     st.stop()
 
-engine = get_engine()
+# engine はサイドバー（render_engine_panel）で選択済み
 
 # 上部の常時KPIダッシュボード
 render_kpi_dashboard()
