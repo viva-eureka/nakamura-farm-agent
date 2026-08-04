@@ -218,19 +218,21 @@ def chart_yield() -> go.Figure:
     return fig
 
 
-def render_chart(routed: dict) -> None:
+def render_chart(routed: dict, key: str = "") -> None:
+    """回答に対応するグラフを描画。key で要素IDを一意化（同一グラフの二重描画対策）。"""
     intent = routed["intent"]
     p = routed["payload"]
+    kw = {"width": "stretch", "key": f"chart_{key}_{intent}"}
     if intent == "forecast":
-        st.plotly_chart(chart_forecast(p), width="stretch")
+        st.plotly_chart(chart_forecast(p), **kw)
     elif intent == "profit_bridge":
-        st.plotly_chart(chart_bridge(p), width="stretch")
+        st.plotly_chart(chart_bridge(p), **kw)
     elif intent == "sensitivity":
-        st.plotly_chart(chart_sensitivity(p["s"]), width="stretch")
+        st.plotly_chart(chart_sensitivity(p["s"]), **kw)
     elif intent == "customer":
-        st.plotly_chart(chart_customer(p["customer"]), width="stretch")
+        st.plotly_chart(chart_customer(p["customer"]), **kw)
     elif intent == "yield":
-        st.plotly_chart(chart_yield(), width="stretch")
+        st.plotly_chart(chart_yield(), **kw)
 
 
 def status_pill(label: str, ok: bool) -> str:
@@ -390,7 +392,7 @@ with c5:
 st.divider()
 
 # 既存履歴の表示
-for turn in st.session_state.history:
+for _i, turn in enumerate(st.session_state.history):
     with st.chat_message("user"):
         st.markdown(turn["q"])
     with st.chat_message("assistant"):
@@ -400,7 +402,7 @@ for turn in st.session_state.history:
         with st.expander("根拠（コード計算の生値）"):
             st.text(turn["calc_text"])
         if turn.get("routed"):
-            render_chart(turn["routed"])
+            render_chart(turn["routed"], key=f"hist{_i}")
 
 # 入力
 typed = st.chat_input("質問を入力（例：◯◯得意先の粗利は？ / 歩留は？ / 自由な質問もOK）")
@@ -418,7 +420,7 @@ if question:
             st.caption(assistant.MARKET_DISCLAIMER)
         with st.expander("根拠（コード計算の生値）", expanded=True):
             st.text(routed["calc_text"])
-        render_chart(routed)
+        render_chart(routed, key=f"cur{len(st.session_state.history)}")
     st.session_state.history.append(
         {
             "q": question,
