@@ -1,0 +1,9 @@
+streamlit>=1.36
+pandas>=2.2
+numpy>=1.26
+plotly>=5.22
+python-dotenv>=1.0
+# LLMプロバイダ（必要なものだけ入れればOK。既定は anthropic）
+anthropic>=0.34
+openai>=1.40
+google-genai>=0.3
