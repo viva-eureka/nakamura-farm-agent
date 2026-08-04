@@ -287,6 +287,11 @@ def render_kpi_dashboard() -> None:
     yoy_s = fc["前年比_売上"]
     yoy_p = fc["前年比_粗利"]
     margin = (profit_c / sales_c) if sales_c else 0.0
+    # 前年同月の粗利率（実データ）との差＝粗利率の前年比(pt)
+    py_sales = fc["前年同月_売上"]
+    py_profit = fc["前年同月_粗利"]
+    margin_py = (py_profit / py_sales) if py_sales else margin
+    margin_delta_pt = (margin - margin_py) * 100
     my = A.monthly_yield().sort_values("年月")
     y_now = float(my.iloc[-1]["歩留"]) * 100
     y_prev = float(my.iloc[-2]["歩留"]) * 100 if len(my) >= 2 else y_now
@@ -295,7 +300,7 @@ def render_kpi_dashboard() -> None:
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("売上 着地見込み", A.yen(sales_c), f"{yoy_s*100:+.1f}% 前年比")
     k2.metric("粗利 着地見込み", A.yen(profit_c), f"{yoy_p*100:+.1f}% 前年比")
-    k3.metric("粗利率（見込）", f"{margin*100:.1f}%")
+    k3.metric("粗利率（見込）", f"{margin*100:.1f}%", f"{margin_delta_pt:+.1f}pt 前年比")
     k4.metric("直近の歩留", f"{y_now:.1f}%", f"{y_now-y_prev:+.1f}pt 前月比")
     st.caption(
         f"前提：想定入荷 約{fc['想定頭数']:,}頭 / 想定枝肉相場 約{fc['想定相場_円per_kg']:.0f}円/kg"
@@ -376,8 +381,8 @@ with c3:
     if st.button("相場が +10% なら利益は？", width="stretch"):
         st.session_state.pending = "相場が+10%なら利益は？"
 with c4:
-    if st.button("信州ミートワークスの粗利推移は？", width="stretch"):
-        st.session_state.pending = "信州ミートワークスの粗利推移は？"
+    if st.button("彩の国ミートワークスの粗利推移は？", width="stretch"):
+        st.session_state.pending = "彩の国ミートワークスの粗利推移は？"
 with c5:
     if st.button("歩留が落ちてる部位・ロットは？", width="stretch"):
         st.session_state.pending = "歩留が落ちてるロットは？"

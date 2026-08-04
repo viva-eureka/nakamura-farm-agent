@@ -59,12 +59,12 @@ MONTHS = month_starts(TODAY, N_MONTHS)
 # ---------------------------------------------------------------------------
 CUSTOMERS = [
     # name, channel, weight(売上構成比の相対値), 粗利率ベース
-    ("信州ミートワークス", "BtoB(主力)", 0.82, 0.135),
-    ("アルプス食品",       "BtoB",       0.055, 0.150),
-    ("北信ハム",           "BtoB",       0.040, 0.145),
-    ("松本フードサービス", "BtoB",       0.035, 0.140),
-    ("善光寺そば亭",       "BtoB",       0.025, 0.160),
-    ("ポークラボ",         "BtoC",       0.025, 0.320),  # 直販・少量・高粗利
+    ("彩の国ミートワークス", "BtoB(主力)", 0.82, 0.135),
+    ("熊谷ハムフーズ",       "BtoB",       0.055, 0.150),
+    ("大宮食肉卸",           "BtoB",       0.040, 0.145),
+    ("上州フードサービス",   "BtoB",       0.035, 0.140),
+    ("熊谷うどん本舗",       "BtoB",       0.025, 0.160),
+    ("ポークラボ",           "BtoC",       0.025, 0.320),  # 直販・少量・高粗利
 ]
 
 # 商品（部位）マスタ：部位ごとの構成比・単価水準・粗利率
@@ -112,7 +112,7 @@ def build_market() -> pd.DataFrame:
 #    月あたり入荷頭数は季節性で変動（夏は減）。相場と逆相関。
 #    枝肉重量 ~ 75kg/頭。建値＝相場、落幅は等級ばらつき。
 # ---------------------------------------------------------------------------
-SUPPLIERS = ["長野県北部産", "信州上田産", "群馬産", "新潟産"]
+SUPPLIERS = ["埼玉県産", "群馬県産", "栃木県産", "千葉県産"]
 
 def build_purchases(market: pd.DataFrame) -> pd.DataFrame:
     price_map = dict(zip(market["年月"], market["枝肉相場_円per_kg"]))
@@ -239,6 +239,10 @@ def build_sales(market: pd.DataFrame, purchases: pd.DataFrame) -> pd.DataFrame:
         market_price = price_map[ym]
         supply_kg = monthly_supply.get(ym, 0.0)
         n_days = (next_month(ms) - ms).days
+        # 粗利率のゆるやかな低下トレンド（コスト増を表現：24ヶ月で約-1.2pt）。
+        # これにより粗利率の前年同月比が意味を持つ（〜-0.5〜-0.7pt）。
+        month_idx = MONTHS.index(ms)
+        margin_trend = -0.012 * (month_idx / (N_MONTHS - 1))
         # 1営業日あたり販売kg＝月の供給 ÷ 実仕入日数 ×在庫調整(92〜98%)。
         # 実仕入日数で割ることで、月途中の当月でも日次水準が通常月と揃う。
         n_purch_days = max(int(purch_days.get(ym, 1)), 1)
@@ -272,6 +276,7 @@ def build_sales(market: pd.DataFrame, purchases: pd.DataFrame) -> pd.DataFrame:
                     # 粗利率＝得意先ベース×部位ベースの平均に小ノイズ
                     margin_rate = (
                         (cust_margin[cname] + part_margin[pname]) / 2
+                        + margin_trend
                         + rng.normal(0, 0.008)
                     )
                     margin_rate = float(np.clip(margin_rate, 0.03, 0.45))
